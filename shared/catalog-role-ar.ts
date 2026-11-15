@@ -209,6 +209,8 @@ export const ROLE_AR: Record<string, string> = {
     "8. التأمين الطبي.",
   "9. Government Relations.":
     "9. العلاقات الحكومية.",
+  "10. Calculate delegation allowances and end-of-service entitlements within payroll and benefits.":
+    "10. احتساب بدلات الانتداب ومستحقات نهاية الخدمة ضمن الرواتب والمزايا.",
   "7. Run system depreciation and impairment entries.":
     "7. تشغيل قيود الإهلاك والانخفاض في قيمة الأصول في النظام.",
   "8. Analyze accounts for accuracy.":

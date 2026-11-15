@@ -121,10 +121,27 @@ const newPrivileges = [
     role: "9. Government Relations.",
     roleAr: "9. العلاقات الحكومية.",
   },
+  {
+    id: "P_HR_10__DELEGATION_EOS_01",
+    module: "HR",
+    function: "Employee Relation",
+    role:
+      "10. Calculate delegation allowances and end-of-service entitlements within payroll and benefits.",
+    roleAr:
+      "10. احتساب بدلات الانتداب ومستحقات نهاية الخدمة ضمن الرواتب والمزايا.",
+  },
 ];
 
 for (const np of newPrivileges) {
-  if (!data.privileges.some((p) => p.id === np.id)) {
+  const existing = data.privileges.find((p) => p.id === np.id);
+  if (existing) {
+    for (const [key, value] of Object.entries(np)) {
+      if (existing[key] !== value) {
+        existing[key] = value;
+        changed++;
+      }
+    }
+  } else {
     data.privileges.push(np);
     changed++;
   }
