@@ -30,6 +30,11 @@ import { employeeMatchesQuery } from "@/lib/employee-search";
 import { CurrentPrivilegesPanel } from "@/components/ui/current-privileges-panel";
 import { ReportsRoleTable } from "@/components/ui/reports-role-table";
 import { isReportsFunction } from "@/lib/parse-report-role";
+import {
+  catalogFunctionsForModule,
+  privilegeShownUnderFunction,
+} from "@shared/report-placement";
+
 interface DeletePrivilegeModalProps {
   open: boolean;
   onClose: () => void;
@@ -212,12 +217,7 @@ export function DeletePrivilegeModal({
 
   const functions = useMemo(() => {
     if (!selectedModule) return [];
-    const funcs = new Set(
-      assignedPrivileges
-        .filter((p) => p.module === selectedModule)
-        .map((p) => p.function),
-    );
-    return Array.from(funcs).sort((a, b) =>
+    return catalogFunctionsForModule(assignedPrivileges, selectedModule).sort((a, b) =>
       catalogFunctionLabel(selectedModule, a, language).localeCompare(
         catalogFunctionLabel(selectedModule, b, language),
         language,
@@ -228,7 +228,9 @@ export function DeletePrivilegeModal({
   const roles = useMemo(() => {
     if (!selectedModule || !selectedFunction) return [];
     return assignedPrivileges
-      .filter((p) => p.module === selectedModule && p.function === selectedFunction)
+      .filter((p) =>
+        privilegeShownUnderFunction(p, selectedModule, selectedFunction),
+      )
       .sort((a, b) =>
         privilegeRoleLabel(a, language).localeCompare(
           privilegeRoleLabel(b, language),
@@ -236,6 +238,15 @@ export function DeletePrivilegeModal({
         ),
       );
   }, [assignedPrivileges, selectedModule, selectedFunction, language]);
+
+  const dutyRoles = useMemo(
+    () => roles.filter((role) => !isReportsFunction(role.function)),
+    [roles],
+  );
+  const reportRoles = useMemo(
+    () => roles.filter((role) => isReportsFunction(role.function)),
+    [roles],
+  );
 
   useEffect(() => {
     if (roles.length > 0) {
@@ -298,10 +309,8 @@ export function DeletePrivilegeModal({
     <Dialog open={open} onOpenChange={(isOpen) => !isOpen && onClose()}>
       <DialogContent
         className={cn(
-          "max-h-[90vh] overflow-y-auto",
-          isReportsFunction(selectedFunction)
-            ? "max-w-[min(96vw,72rem)] w-full"
-            : "max-w-lg",
+          "max-h-[90vh] min-w-0 overflow-x-hidden overflow-y-auto",
+          reportRoles.length > 0 ? "max-w-3xl" : "max-w-lg",
         )}
       >
         <DialogHeader>
@@ -453,36 +462,26 @@ export function DeletePrivilegeModal({
               </div>
 
               {roles.length > 0 && (
-                <div>
-                  <div className="flex items-center justify-between mb-2">
-                    <Label className="text-sm font-medium">
+                <div className="min-w-0">
+                  <div className="mb-2 flex items-center justify-between gap-3">
+                    <Label className="min-w-0 text-sm font-medium">
                       {t.role} ({selectedCount}/{roles.length})
                     </Label>
-                    <div className="flex gap-2">
-                      <Button variant="ghost" size="sm" onClick={handleSelectAll} className="text-xs h-7">
+                    <div className="flex shrink-0 gap-2">
+                      <Button variant="ghost" size="sm" onClick={handleSelectAll} className="h-7 shrink-0 px-2 text-xs">
                         {t.selectAll}
                       </Button>
-                      <Button variant="ghost" size="sm" onClick={handleUnselectAll} className="text-xs h-7">
+                      <Button variant="ghost" size="sm" onClick={handleUnselectAll} className="h-7 shrink-0 px-2 text-xs">
                         {t.unselectAll}
                       </Button>
                     </div>
                   </div>
-                  {isReportsFunction(selectedFunction) ? (
-                    <ReportsRoleTable
-                      roles={roles}
-                      language={language}
-                      roleSelections={roleSelections}
-                      onToggle={(id, checked) =>
-                        setRoleSelections((prev) => ({ ...prev, [id]: checked }))
-                      }
-                      className="border-rose-200 dark:border-rose-900/40"
-                    />
-                  ) : (
-                    <div className="max-h-48 overflow-y-auto rounded-lg border border-rose-200 bg-rose-50/30 p-2 space-y-1">
-                      {roles.map((role) => (
+                  {dutyRoles.length > 0 && (
+                    <div className="max-h-48 space-y-1 overflow-y-auto rounded-lg border border-rose-200 bg-rose-50/30 p-2">
+                      {dutyRoles.map((role) => (
                         <label
                           key={role.id}
-                          className="flex items-start gap-2 p-2 rounded hover:bg-rose-50 cursor-pointer"
+                          className="flex cursor-pointer items-start gap-2 rounded p-2 hover:bg-rose-50"
                         >
                           <Checkbox
                             checked={roleSelections[role.id] || false}
@@ -493,11 +492,29 @@ export function DeletePrivilegeModal({
                               }))
                             }
                           />
-                          <span className="text-sm text-slate-700" dir="auto">
+                          <span className="min-w-0 flex-1 break-words text-sm text-slate-700" dir="auto">
                             {privilegeRoleLabel(role, language)}
                           </span>
                         </label>
                       ))}
+                    </div>
+                  )}
+                  {reportRoles.length > 0 && (
+                    <div className={cn(dutyRoles.length > 0 && "mt-3")}>
+                      {!isReportsFunction(selectedFunction) && (
+                        <p className="mb-1.5 text-sm font-medium text-slate-800">
+                          {catalogFunctionLabel(selectedModule, "Reports", language)}
+                        </p>
+                      )}
+                      <ReportsRoleTable
+                        roles={reportRoles}
+                        language={language}
+                        roleSelections={roleSelections}
+                        onToggle={(id, checked) =>
+                          setRoleSelections((prev) => ({ ...prev, [id]: checked }))
+                        }
+                        className="border-rose-200 dark:border-rose-900/40"
+                      />
                     </div>
                   )}
                 </div>

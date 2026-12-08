@@ -7,6 +7,7 @@ import {
   catalogModuleLabel,
 } from "@shared/catalog-i18n";
 import { privilegeRoleLabel } from "@shared/privilege-display";
+import { displayFunctionForPrivilege } from "@shared/report-placement";
 import { companyDisplayName } from "@shared/employee-display";
 
 interface PrivilegesPanelProps {
@@ -59,9 +60,10 @@ export function PrivilegesPanel({
   const moduleGroups = useMemo(() => {
     const groups: Record<string, Record<string, Privilege[]>> = {};
     for (const priv of allPrivileges) {
+      const functionName = displayFunctionForPrivilege(priv);
       if (!groups[priv.module]) groups[priv.module] = {};
-      if (!groups[priv.module][priv.function]) groups[priv.module][priv.function] = [];
-      groups[priv.module][priv.function].push(priv);
+      if (!groups[priv.module][functionName]) groups[priv.module][functionName] = [];
+      groups[priv.module][functionName].push(priv);
     }
     return groups;
   }, [allPrivileges]);

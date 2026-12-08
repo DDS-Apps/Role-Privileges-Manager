@@ -48,6 +48,7 @@ import {
   catalogRoleLabel,
   catalogSearchText,
 } from "@shared/catalog-i18n";
+import { displayFunctionForPrivilege } from "@shared/report-placement";
 import { employeeMatchesQuery } from "@/lib/employee-search";
 import type { AuthCompany } from "@/hooks/use-auth";
 import { CompanySwitcher } from "@/components/ui/company-switcher";
@@ -310,7 +311,7 @@ function buildAccessRows(
         accessCompanyId: assignment.companyId,
         accessCompanyName,
         module: priv.module,
-        function: priv.function,
+        function: displayFunctionForPrivilege(priv),
         role: priv.role,
         rowType,
         startDate: dates?.startDate,

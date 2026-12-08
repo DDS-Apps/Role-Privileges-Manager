@@ -7,6 +7,7 @@ import {
   catalogModuleLabel,
 } from "@shared/catalog-i18n";
 import { privilegeRoleLabel } from "@shared/privilege-display";
+import { displayFunctionForPrivilege } from "@shared/report-placement";
 
 interface CurrentPrivilegesPanelProps {
   privileges: Privilege[];
@@ -35,10 +36,11 @@ export function CurrentPrivilegesPanel({
         byModule.set(priv.module, new Map());
       }
       const fnMap = byModule.get(priv.module)!;
-      if (!fnMap.has(priv.function)) {
-        fnMap.set(priv.function, []);
+      const functionName = displayFunctionForPrivilege(priv);
+      if (!fnMap.has(functionName)) {
+        fnMap.set(functionName, []);
       }
-      fnMap.get(priv.function)!.push(priv);
+      fnMap.get(functionName)!.push(priv);
     }
 
     return Array.from(byModule.entries())

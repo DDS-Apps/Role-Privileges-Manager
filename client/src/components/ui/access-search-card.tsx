@@ -17,6 +17,10 @@ import {
   catalogFunctionLabel,
   catalogModuleLabel,
 } from "@shared/catalog-i18n";
+import {
+  catalogFunctionsForModule,
+  privilegeShownUnderFunction,
+} from "@shared/report-placement";
 
 interface AccessSearchCardProps {
   privileges: Privilege[];
@@ -46,20 +50,22 @@ export function AccessSearchCard({
 
   const functions = useMemo(() => {
     if (!selectedModule) return [];
-    return Array.from(
-      new Set(
-        privileges.filter(p => p.module === selectedModule).map(p => p.function)
-      )
-    ).sort();
-  }, [privileges, selectedModule]);
+    return catalogFunctionsForModule(privileges, selectedModule).sort((a, b) =>
+      catalogFunctionLabel(selectedModule, a, language).localeCompare(
+        catalogFunctionLabel(selectedModule, b, language),
+        language,
+      ),
+    );
+  }, [privileges, selectedModule, language]);
 
-  // Privilege IDs matching selected module + function
   const matchingPrivIds = useMemo(() => {
     if (!selectedModule || !selectedFunction) return new Set<string>();
     return new Set(
       privileges
-        .filter(p => p.module === selectedModule && p.function === selectedFunction)
-        .map(p => p.id)
+        .filter((p) =>
+          privilegeShownUnderFunction(p, selectedModule, selectedFunction),
+        )
+        .map((p) => p.id),
     );
   }, [privileges, selectedModule, selectedFunction]);
 

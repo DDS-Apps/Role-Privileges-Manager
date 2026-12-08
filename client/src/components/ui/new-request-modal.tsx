@@ -33,6 +33,10 @@ import {
 import { CurrentPrivilegesPanel } from "@/components/ui/current-privileges-panel";
 import { ReportsRoleTable } from "@/components/ui/reports-role-table";
 import { isReportsFunction } from "@/lib/parse-report-role";
+import {
+  catalogFunctionsForModule,
+  privilegeShownUnderFunction,
+} from "@shared/report-placement";
 
 interface NewRequestModalProps {
   open: boolean;
@@ -232,12 +236,7 @@ export function NewRequestModal({
 
   const functions = useMemo(() => {
     if (!selectedModule) return [];
-    const funcs = new Set(
-      privileges
-        .filter(p => p.module === selectedModule)
-        .map(p => p.function)
-    );
-    return Array.from(funcs).sort((a, b) =>
+    return catalogFunctionsForModule(privileges, selectedModule).sort((a, b) =>
       catalogFunctionLabel(selectedModule, a, language).localeCompare(
         catalogFunctionLabel(selectedModule, b, language),
         language,
@@ -248,7 +247,9 @@ export function NewRequestModal({
   const roles = useMemo(() => {
     if (!selectedModule || !selectedFunction) return [];
     return privileges
-      .filter(p => p.module === selectedModule && p.function === selectedFunction)
+      .filter((p) =>
+        privilegeShownUnderFunction(p, selectedModule, selectedFunction),
+      )
       .sort((a, b) =>
         privilegeRoleLabel(a, language).localeCompare(
           privilegeRoleLabel(b, language),
@@ -257,10 +258,21 @@ export function NewRequestModal({
       );
   }, [privileges, selectedModule, selectedFunction, language]);
 
+  const dutyRoles = useMemo(
+    () => roles.filter((role) => !isReportsFunction(role.function)),
+    [roles],
+  );
+  const reportRoles = useMemo(
+    () => roles.filter((role) => isReportsFunction(role.function)),
+    [roles],
+  );
+
   useEffect(() => {
     if (roles.length > 0) {
       const selections: Record<string, boolean> = {};
-      roles.forEach(r => { selections[r.id] = true; });
+      roles.forEach((r) => {
+        selections[r.id] = !isReportsFunction(r.function);
+      });
       setRoleSelections(selections);
     }
   }, [roles]);
@@ -270,16 +282,12 @@ export function NewRequestModal({
     setRoleSelections({});
   }, [selectedModule]);
 
-  const handleSelectAll = () => {
-    const selections: Record<string, boolean> = {};
-    roles.forEach(r => { selections[r.id] = true; });
-    setRoleSelections(selections);
-  };
-
-  const handleUnselectAll = () => {
-    const selections: Record<string, boolean> = {};
-    roles.forEach(r => { selections[r.id] = false; });
-    setRoleSelections(selections);
+  const setGroupChecked = (list: { id: string }[], checked: boolean) => {
+    setRoleSelections((prev) => {
+      const next = { ...prev };
+      for (const role of list) next[role.id] = checked;
+      return next;
+    });
   };
 
   const handleSubmit = async () => {
@@ -296,7 +304,14 @@ export function NewRequestModal({
     });
   };
 
-  const selectedCount = Object.values(roleSelections).filter(Boolean).length;
+  const countSelected = (list: { id: string }[]) =>
+    list.filter((role) => roleSelections[role.id]).length;
+  const dutySelectedCount = countSelected(dutyRoles);
+  const reportSelectedCount = countSelected(reportRoles);
+  const selectedCount = dutySelectedCount + reportSelectedCount;
+  const reportsLabel = selectedModule
+    ? catalogFunctionLabel(selectedModule, "Reports", language)
+    : "Reports";
   const hasEmployee = !requireEmployeeSearch || Boolean(employeeId);
   const canSubmit =
     hasEmployee && selectedModule && selectedFunction && selectedCount > 0 && startDate;
@@ -305,10 +320,8 @@ export function NewRequestModal({
     <Dialog open={open} onOpenChange={(isOpen) => !isOpen && onClose()}>
       <DialogContent
         className={cn(
-          "max-h-[90vh] overflow-y-auto",
-          isReportsFunction(selectedFunction)
-            ? "max-w-[min(96vw,72rem)] w-full"
-            : "max-w-lg",
+          "max-h-[90vh] min-w-0 overflow-x-hidden overflow-y-auto",
+          reportRoles.length > 0 ? "max-w-3xl" : "max-w-lg",
         )}
       >
         <DialogHeader>
@@ -479,50 +492,51 @@ export function NewRequestModal({
           </div>
 
           {roles.length > 0 && (
-            <div>
-              <div className="flex items-center justify-between mb-2">
-                <Label className="text-sm font-medium">
-                  {t.role} ({selectedCount}/{roles.length})
+            <div className="min-w-0">
+              <div className="mb-2 flex items-center justify-between gap-3">
+                <Label className="min-w-0 text-sm font-medium">
+                  {dutyRoles.length > 0
+                    ? `${t.role} (${dutySelectedCount}/${dutyRoles.length})`
+                    : `${reportsLabel} (${reportSelectedCount}/${reportRoles.length})`}
                 </Label>
-                <div className="flex gap-2">
+                <div className="flex shrink-0 gap-2">
                   <Button 
                     variant="ghost" 
                     size="sm" 
-                    onClick={handleSelectAll}
-                    className="text-xs h-7"
+                    onClick={() =>
+                      setGroupChecked(
+                        dutyRoles.length > 0 ? dutyRoles : reportRoles,
+                        true,
+                      )
+                    }
+                    className="h-7 shrink-0 px-2 text-xs"
                   >
                     {t.selectAll}
                   </Button>
                   <Button 
                     variant="ghost" 
                     size="sm" 
-                    onClick={handleUnselectAll}
-                    className="text-xs h-7"
+                    onClick={() =>
+                      setGroupChecked(
+                        dutyRoles.length > 0 ? dutyRoles : reportRoles,
+                        false,
+                      )
+                    }
+                    className="h-7 shrink-0 px-2 text-xs"
                   >
                     {t.unselectAll}
                   </Button>
                 </div>
               </div>
-              {isReportsFunction(selectedFunction) ? (
-                <ReportsRoleTable
-                  roles={roles}
-                  language={language}
-                  roleSelections={roleSelections}
-                  onToggle={(id, checked) =>
-                    setRoleSelections((prev) => ({ ...prev, [id]: checked }))
-                  }
-                  assignedPrivilegeIds={assignedPrivilegeIds}
-                  assignedLabel={t.alreadyAssigned}
-                />
-              ) : (
-                <div className="max-h-48 overflow-y-auto rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 p-2 space-y-1">
-                  {roles.map((role) => {
+              {dutyRoles.length > 0 && (
+                <div className="max-h-48 space-y-1 overflow-y-auto rounded-lg border border-slate-200 bg-slate-50 p-2 dark:border-slate-700 dark:bg-slate-900">
+                  {dutyRoles.map((role) => {
                     const isAssigned = assignedPrivilegeIds.has(role.id);
                     return (
                       <label
                         key={role.id}
                         className={cn(
-                          "flex items-start gap-2 p-2 rounded cursor-pointer",
+                          "flex cursor-pointer items-start gap-2 rounded p-2",
                           isAssigned
                             ? "bg-teal-50/80 hover:bg-teal-50"
                             : "hover:bg-slate-100 dark:hover:bg-slate-800",
@@ -540,7 +554,7 @@ export function NewRequestModal({
                         />
                         <span className="flex min-w-0 flex-1 flex-col gap-0.5">
                           <span
-                            className="text-sm text-slate-700 dark:text-slate-300"
+                            className="break-words text-sm text-slate-700 dark:text-slate-300"
                             dir="auto"
                           >
                             {privilegeRoleLabel(role, language)}
@@ -554,6 +568,45 @@ export function NewRequestModal({
                       </label>
                     );
                   })}
+                </div>
+              )}
+              {reportRoles.length > 0 && (
+                <div className={cn(dutyRoles.length > 0 && "mt-3")}>
+                  {dutyRoles.length > 0 && (
+                    <div className="mb-1.5 flex items-center justify-between gap-3">
+                      <p className="min-w-0 text-sm font-medium text-slate-800 dark:text-slate-100">
+                        {reportsLabel} ({reportSelectedCount}/{reportRoles.length})
+                      </p>
+                      <div className="flex shrink-0 gap-2">
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => setGroupChecked(reportRoles, true)}
+                          className="h-7 shrink-0 px-2 text-xs"
+                        >
+                          {t.selectAll}
+                        </Button>
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => setGroupChecked(reportRoles, false)}
+                          className="h-7 shrink-0 px-2 text-xs"
+                        >
+                          {t.unselectAll}
+                        </Button>
+                      </div>
+                    </div>
+                  )}
+                  <ReportsRoleTable
+                    roles={reportRoles}
+                    language={language}
+                    roleSelections={roleSelections}
+                    onToggle={(id, checked) =>
+                      setRoleSelections((prev) => ({ ...prev, [id]: checked }))
+                    }
+                    assignedPrivilegeIds={assignedPrivilegeIds}
+                    assignedLabel={t.alreadyAssigned}
+                  />
                 </div>
               )}
             </div>

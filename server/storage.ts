@@ -25,6 +25,7 @@ import {
   EmployeeRosterClearResult,
   AppResetResult,
 } from "@shared/schema";
+import { privilegeShownUnderFunction } from "@shared/report-placement";
 import fs from "fs/promises";
 import path from "path";
 import { randomUUID } from "crypto";
@@ -581,8 +582,10 @@ export class JsonStorage implements IStorage {
 
   private applyGrantRequest(request: PrivilegeRequest): void {
     const functionPrivileges = this.data.privileges
-      .filter(p => p.module === request.module && p.function === request.function)
-      .map(p => p.id);
+      .filter((p) =>
+        privilegeShownUnderFunction(p, request.module, request.function),
+      )
+      .map((p) => p.id);
 
     const existingIdx = this.data.assignments.findIndex(
       a => a.companyId === request.companyId && a.employeeId === request.employeeId,

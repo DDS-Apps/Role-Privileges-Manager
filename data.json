@@ -33314,7 +33314,8 @@
       "id": "P_HR_5__VIEW_AND_MANAGE_W_01",
       "module": "HR",
       "function": "Organizational Development (OD)",
-      "role": "7. View and manage workforce structures such as jobs, positions, and departments."
+      "role": "7. View and manage workforce structures such as jobs, positions, and departments.",
+      "roleAr": "7. عرض الهياكل التنظيمية والوظائف والمناصب والأقسام وإدارتها."
     },
     {
       "id": "P_HR_6__RUN_HR_REPORTS_AN_01",
@@ -33332,13 +33333,22 @@
       "id": "P_HR_8__MEDICAL_INSURANCE_01",
       "module": "HR",
       "function": "Employee Relation",
-      "role": "8. Medical Insurance."
+      "role": "8. Medical Insurance.",
+      "roleAr": "8. التأمين الطبي."
     },
     {
       "id": "P_HR_9__GOVERNMENT_RELATIONS_01",
       "module": "HR",
       "function": "Employee Relation",
-      "role": "9. Government Relations."
+      "role": "9. Government Relations.",
+      "roleAr": "9. العلاقات الحكومية."
+    },
+    {
+      "id": "P_HR_10__DELEGATION_EOS_01",
+      "module": "HR",
+      "function": "Employee Relation",
+      "role": "10. Calculate delegation allowances and end-of-service entitlements within payroll and benefits.",
+      "roleAr": "10. احتساب بدلات الانتداب ومستحقات نهاية الخدمة ضمن الرواتب والمزايا."
     },
     {
       "id": "P_HR_1__MANAGE_END_TO_END_01",
@@ -33476,37 +33486,43 @@
       "id": "P_HR_1__OD_ORGANIZATION_DE_01",
       "module": "HR",
       "function": "Organizational Development (OD)",
-      "role": "1. Organization Design (structures, spans, layers)."
+      "role": "1. Organization Design (structures, spans, layers).",
+      "roleAr": "1. تصميم الهيكل التنظيمي (الهياكل، نطاقات الإشراف، المستويات)."
     },
     {
       "id": "P_HR_2__OD_PROCESS_MAPPING_01",
       "module": "HR",
       "function": "Organizational Development (OD)",
-      "role": "2. Process Mapping."
+      "role": "2. Process Mapping.",
+      "roleAr": "2. رسم خرائط العمليات."
     },
     {
       "id": "P_HR_3__OD_COMPETENCY_DICT_01",
       "module": "HR",
       "function": "Organizational Development (OD)",
-      "role": "3. Competency dictionary development."
+      "role": "3. Competency dictionary development.",
+      "roleAr": "3. تطوير قاموس الكفاءات."
     },
     {
       "id": "P_HR_4__OD_COMPETENCY_MAP_01",
       "module": "HR",
       "function": "Organizational Development (OD)",
-      "role": "4. Competency Mapping."
+      "role": "4. Competency Mapping.",
+      "roleAr": "4. ربط الكفاءات."
     },
     {
       "id": "P_HR_5__OD_PEOPLE_ANALYTIC_01",
       "module": "HR",
       "function": "Organizational Development (OD)",
-      "role": "5. People Analytics."
+      "role": "5. People Analytics.",
+      "roleAr": "5. تحليلات الموظفين."
     },
     {
       "id": "P_HR_6__OD_HR_DASHBOARDS_01",
       "module": "HR",
       "function": "Organizational Development (OD)",
-      "role": "6. HR Dashboards."
+      "role": "6. HR Dashboards.",
+      "roleAr": "6. لوحات معلومات الموارد البشرية."
     },
     {
       "id": "P_FIN_1__CREATE_FINANCIAL_01",
